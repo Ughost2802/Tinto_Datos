@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corte diario de tintorería</title>
+<meta name="claude:search" content="Calculadora de corte diario para una tintorería. Se capturan maquilas, gastos, corte del sistema, notas con tarjeta y notas pagadas, y muestra el corte final. Diseño parecido a una hoja de cálculo.">
+<style>
+:root{color-scheme:light;--fondo:#eaf3f8;--hoja:#fff;--texto:#12294a;--linea:#bfd3e2;--acento:#0d6ca8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--fondo:#0e1c2e;--hoja:#162a43;--texto:#e8f2fa;--linea:#34506f;--acento:#72c4f0}}
+:root[data-theme=dark]{color-scheme:dark;--fondo:#0e1c2e;--hoja:#162a43;--texto:#e8f2fa;--linea:#34506f;--acento:#72c4f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:15px system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+section{background:var(--hoja);border:1px solid var(--linea);border-radius:8px;padding:12px}
+h1,.ancho{grid-column:1/-1}h1{font-size:1.3rem;margin:0}h2{font-size:1rem;text-align:center;margin:0 0 8px}
+input,button{font:inherit;color:var(--texto);background:var(--hoja);border:1px solid var(--linea);border-radius:5px;padding:7px;min-width:0}
+button{cursor:pointer;color:var(--acento)}
+form{display:grid;grid-template-columns:2fr 1fr auto;gap:6px}
+table{width:100%;border-collapse:collapse;margin:8px 0}td{border:1px solid var(--linea);padding:5px 8px}td+td{text-align:right}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}label input{width:150px;text-align:right}
+.total{font-weight:700;text-align:right}
+#nuevo{grid-template-columns:1fr 2fr auto}#extras button{border:0;padding:2px 6px}.total.oculto span,.oculto #final,.oculto details span{filter:blur(10px);user-select:none}
+#final{font-size:2rem;font-weight:700;color:var(--acento);text-align:center}
+.centro{text-align:center}
+body{font-family:"Segoe UI",system-ui,sans-serif;font-size:16px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;background:#12335e;color:#fff;padding:14px;border-radius:12px;border-bottom:5px solid #4db8e8}
+#marca{width:64px;height:64px;flex:none;border-radius:50%;background:#fff;color:#12335e;display:grid;place-items:center;font:700 1.3rem Bahnschrift,"Segoe UI",sans-serif;border:3px solid #4db8e8;overflow:hidden}
+#marca img{width:100%;height:100%;object-fit:contain}
+header h1{font:700 1.8rem/1.1 Bahnschrift,"Segoe UI",sans-serif}header p{margin:2px 0 0;opacity:.85}
+header label{margin:0 0 0 auto;font-size:.85rem;cursor:pointer;text-decoration:underline}#logo{position:absolute;opacity:0;width:1px}.cal{position:relative;display:inline-block;font-size:1.3rem;padding:0 6px}.cal input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.cal:focus-within{outline:2px solid #fff}header label:focus-within{outline:2px solid #fff}
+section{border-radius:10px;border-top:4px solid var(--acento)}
+h2{font:700 1.15rem Bahnschrift,"Segoe UI",sans-serif;text-align:left;color:var(--acento)}
+table{font-variant-numeric:tabular-nums}td{border-width:0 0 1px}
+button:hover{background:var(--fondo)}
+#panel{border:2px dashed var(--acento)}#final{font:700 2.6rem Bahnschrift,"Segoe UI",sans-serif}
+#hacer{background:#12335e;color:#fff;font-weight:600;padding:14px}#hacer:hover{background:#0d6ca8}
+</style></head><body>
+<main>
+<header><div id="marca">J&amp;J</div><div><h1>Tintorería J&amp;J</h1><p><span id="titulo"></span> <span class="cal"><span aria-hidden="true">📅</span><input type="date" id="fecha" aria-label="Elegir día"></span></p></div><label>Cambiar logo<input type="file" id="logo" accept="image/*"></label></header>
+<section><h2>MAQUILA</h2><form data-t="maquila"><input placeholder="Nombre" required><input placeholder="Monto" inputmode="decimal" required><button>Agregar</button></form><table id="maquila"></table><div class="total oculto"><span id="tm"></span> <button type="button" class="ojo" aria-label="Mostrar u ocultar total de maquila" aria-pressed="false">👁</button></div></section>
+<section><h2>GASTOS</h2><form data-t="gasto"><input placeholder="Concepto" required><input placeholder="Monto" inputmode="decimal" required><button>Agregar</button></form><table id="gasto"></table><div class="total oculto"><span id="tg"></span> <button type="button" class="ojo" aria-label="Mostrar u ocultar total de gastos" aria-pressed="false">👁</button></div></section>
+<section><h2>NOTAS</h2><form id="notaf" style="grid-template-columns:1fr auto"><input placeholder="Escribe una nota" required><button>Agregar</button></form><table id="nota"></table></section>
+<section><h2>Datos del día</h2>
+<label>Corte Sistema <input id="sistema" placeholder="0"></label>
+<label>Notas Tarjeta <input id="tarjeta" placeholder="0 o 120+85"></label>
+<label>Notas Pagadas <input id="pagadas" placeholder="0 o 100+50"></label>
+<div id="extras"></div>
+<p>Otros movimientos de efectivo</p><form id="nuevo"><select aria-label="Tipo"><option value="1">Egreso</option><option value="-1">Ingreso</option></select><input placeholder="Nombre" required><button>Agregar</button></form></section>
+<section class="centro oculto" id="panel"><h2 id="dia"></h2><div>Corte Final <button id="ojo" aria-label="Mostrar u ocultar" aria-pressed="false">👁</button></div><div id="final"></div><details><summary>Ver desglose</summary><label>Tintorería <span id="ef"></span></label><label>Maquila <span id="mq"></span></label><label>Pagos con Tarjeta <span id="pt"></span></label><hr><label class="total">Corte Final Total <span id="tf"></span></label></details></section>
+<button class="ancho" id="hacer">Realizar corte</button>
+<button class="ancho" id="csv">Exportar a Excel (CSV)</button>
+<p class="ancho centro" id="aviso" role="status"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let datos=window.DATOS||{},turno=0;
+const h=new Date();
+$('fecha').value=new Date(h-h.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let activa=$('fecha').value;
+const hoy=()=>datos[activa]||(datos[activa]={maquila:[],gasto:[],sistema:'',tarjeta:'',pagadas:''});
+
+const num=t=>{const v=String(t).replace(/[$,\s]/g,'').split('+').map(Number);return v.every(n=>n>=0&&isFinite(n))?v.reduce((a,b)=>a+b,0):NaN};
+const pesos=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+function guardar(){if(window.pywebview&&window.pywebview.api)window.pywebview.api.guardar(++turno,JSON.stringify(datos))}
+function pintar(){
+  const d=hoy(),tot={};d.nota=d.nota||[];tot.salida=(d.campos||[]).reduce((a,c)=>a+c.t*(num(c.v)||0),0);if((d.campos||[]).some(c=>isNaN(num(c.v))))tot.salida=NaN;
+  for(const t of ['maquila','gasto']){
+    $(t).textContent='';tot[t]=0;
+    d[t].forEach(([n,m],i)=>{
+      tot[t]+=m;
+      const r=$(t).insertRow();
+      r.insertCell().textContent=n;r.insertCell().textContent=pesos(m);
+      const b=document.createElement('button');b.textContent='✕';b.ariaLabel='Borrar';
+      b.onclick=()=>{d[t].splice(i,1);pintar()};
+      r.insertCell().append(b);
+    });
+  }
+  $('tm').textContent='Total: '+pesos(tot.maquila);$('tg').textContent='Total: '+pesos(tot.gasto);
+  const f=num(d.sistema)+tot.maquila-tot.gasto-num(d.tarjeta)-num(d.pagadas)-tot.salida;
+  $('nota').textContent='';
+  d.nota.forEach((x,i)=>{
+    const r=$('nota').insertRow(),c=r.insertCell(),b=document.createElement('button');
+    c.textContent=Array.isArray(x)?x[0]+' '+pesos(x[1]):x;c.style.textAlign='left';
+    b.textContent='✕';b.ariaLabel='Borrar nota';b.onclick=()=>{d.nota.splice(i,1);pintar()};
+    r.insertCell().append(b);
+  });
+  $('final').textContent=isNaN(f)?'Revisa los montos':pesos(f);
+  const tj=num(d.tarjeta),ver=n=>isNaN(n)?'—':pesos(n);
+  $('ef').textContent=ver(f-tot.maquila);$('mq').textContent=pesos(tot.maquila);$('pt').textContent=ver(tj);$('tf').textContent=ver(f+tj);
+  $('dia').textContent=new Date(activa+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+  const x=new Date(activa+'T12:00');
+  $('titulo').textContent=`Corte del ${x.getDate()} de ${x.toLocaleDateString('es-MX',{month:'long'})} de ${x.getFullYear()}`;
+  guardar();
+}
+function campos(){
+  const d=hoy();
+  for(const c of ['sistema','tarjeta','pagadas'])$(c).value=d[c];
+  d.campos=d.campos||(d.salida||[]).map(([n,m])=>({n,t:m<0?-1:1,v:String(Math.abs(m))}));
+  delete d.salida;
+  $('extras').textContent='';
+  d.campos.forEach((c,i)=>{
+    const l=document.createElement('label'),x=document.createElement('input'),b=document.createElement('button');
+    l.append(c.n+(c.t<0?' (Ingreso)':' (Egreso)'));
+    x.value=c.v;x.placeholder='0';x.oninput=()=>{c.v=x.value;pintar()};
+    b.type='button';b.textContent='✕';b.ariaLabel='Borrar '+c.n;b.onclick=()=>{d.campos.splice(i,1);campos();pintar()};
+    const g=document.createElement('span');g.append(b,x);l.append(g);$('extras').append(l);
+  });
+}
+$('nuevo').onsubmit=e=>{
+  e.preventDefault();
+  const n=e.target.querySelector('input').value.trim();
+  if(!n)return;
+  hoy().campos.push({n,t:+e.target.querySelector('select').value,v:''});
+  e.target.reset();campos();pintar();$('extras').lastElementChild.querySelector('input').focus();
+};
+for(const c of ['sistema','tarjeta','pagadas'])$(c).oninput=e=>{hoy()[c]=e.target.value;pintar()};
+document.querySelectorAll('form[data-t]').forEach(f=>f.onsubmit=e=>{
+  e.preventDefault();
+  const [n,m]=f.querySelectorAll('input'),v=num(m.value);
+  m.setCustomValidity(v>0?'':'Escribe un monto mayor a cero');
+  if(!f.reportValidity())return;
+  hoy()[f.dataset.t].push([n.value.trim(),v]);f.reset();n.focus();pintar();
+});
+document.querySelectorAll('form input').forEach(i=>i.oninput=()=>i.setCustomValidity(''));
+$('ojo').onclick=()=>{const o=$('panel').classList.toggle('oculto');$('ojo').textContent=o?'👁':'🙈';$('ojo').setAttribute('aria-pressed',!o)};
+$('notaf').onsubmit=e=>{
+  e.preventDefault();
+  const t=e.target.querySelector('input').value.trim();
+  if(!t)return;
+  const d=hoy();d.nota=d.nota||[];d.nota.push(t);e.target.reset();pintar();
+};
+function ponerLogo(u){const i=new Image();i.alt='Logo de Tintorería J&J';i.src=u;$('marca').replaceChildren(i)}
+if(window.LOGO)ponerLogo(window.LOGO);
+$('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ponerLogo(r.result);window.pywebview.api.logo(r.result)};r.readAsDataURL(f)};
+$('fecha').onclick=e=>{try{e.target.showPicker()}catch(x){}};
+$('csv').onclick=async()=>{$('aviso').textContent=await window.pywebview.api.csv(activa,JSON.stringify(hoy()))};
+$('hacer').onclick=async()=>{
+  const aviso=t=>$('aviso').textContent=t;
+  try{
+    const d=hoy(),campos=d.campos||[],suma=l=>l.reduce((a,x)=>a+x[1],0);
+    const mq=suma(d.maquila),ga=suma(d.gasto),sis=num(d.sistema),tj=num(d.tarjeta),pg=num(d.pagadas);
+    const otros=campos.reduce((a,c)=>a+c.t*num(c.v),0),final=sis+mq-ga-tj-pg-otros;
+    if(isNaN(final))return aviso('Revisa los montos antes de hacer el corte.');
+    const lista=(t,l,tot)=>[[t,'',true],...l.map(([n,m])=>[n,pesos(m)]),['Total',pesos(tot),true]];
+    const cols=[lista('Maquila',d.maquila,mq),lista('Gastos',d.gasto,ga),[
+      ['Resumen','',true],['Corte Sistema',pesos(sis)],['+ Maquila',pesos(mq)],['- Gastos',pesos(ga)],['- Notas Tarjeta',pesos(tj)],...(pg?[['- Notas Pagadas',pesos(pg)]]:[]),
+      ...campos.map(c=>[(c.t<0?'+ ':'- ')+c.n,pesos(num(c.v))]),['Corte Final (efectivo)',pesos(final),true],['',''],
+      ['Desglose','',true],['Tintorería',pesos(final-mq)],['Maquila',pesos(mq)],['Pagos con Tarjeta',pesos(tj)],['Corte Final Total',pesos(final+tj),true]]];
+    aviso(await window.pywebview.api.pdf($('titulo').textContent,activa,cols));
+  }catch(e){aviso('No se guardó el PDF. Intenta de nuevo.')}
+};
+document.querySelectorAll('.ojo').forEach(b=>b.onclick=()=>{const o=b.parentElement.classList.toggle('oculto');b.textContent=o?'👁':'🙈';b.setAttribute('aria-pressed',!o)});
+$('fecha').onchange=e=>{if(e.target.value){activa=e.target.value;campos();pintar()}};
+campos();pintar();
+</script>
+</body></html>
